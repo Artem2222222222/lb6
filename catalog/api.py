@@ -15,12 +15,15 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Category.objects.select_related("parent")
     serializer_class = CategorySerializer
     lookup_field = "slug"
+    # Витрина каталога публична: глобальный IsAuthenticated её не касается.
+    permission_classes = [permissions.AllowAny]
     # Категорий мало, клиенту удобнее получить их одним списком.
     pagination_class = None
 
 
 class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = ProductSerializer
+    permission_classes = [permissions.AllowAny]
     lookup_field = "slug"
     filter_backends = [DjangoFilterBackend]
     filterset_class = ProductFilter
