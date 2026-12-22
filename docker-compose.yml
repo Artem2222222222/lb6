@@ -33,9 +33,18 @@ services:
     environment:
       # Внутри compose база доступна по имени сервиса, поэтому localhost здесь не работает.
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Письма уходят в Mailpit по имени сервиса, как и запросы к базе.
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: 1025
     depends_on:
       db:
         condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      # Веб-интерфейс почтовой ловушки: SMTP-порт 1025 наружу не публикуем.
+      - "8025:8025"
 
 volumes:
   pgdata:
