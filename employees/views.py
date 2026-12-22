@@ -3,6 +3,7 @@ import logging
 from rest_framework import viewsets
 
 from .models import Department, Employee
+from .permissions import StrictDjangoModelPermissions
 from .serializers import DepartmentSerializer, EmployeeSerializer
 
 logger = logging.getLogger(__name__)
@@ -14,6 +15,8 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     # Отдел нужен в каждом объекте — берём его тем же запросом, а не N+1.
     queryset = Employee.objects.select_related("department").order_by("full_name")
     serializer_class = EmployeeSerializer
+    # Права как в admin, включая view_employee: покупатель список не увидит.
+    permission_classes = [StrictDjangoModelPermissions]
 
     def perform_create(self, serializer):
         employee = serializer.save()
@@ -41,3 +44,4 @@ class DepartmentViewSet(viewsets.ModelViewSet):
 
     queryset = Department.objects.all()
     serializer_class = DepartmentSerializer
+    permission_classes = [StrictDjangoModelPermissions]

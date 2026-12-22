@@ -50,6 +50,11 @@ def place_order(
     items = list(cart.items.all())
     if not items:
         raise OrderError("Корзина пуста.")
+    # Ограничение базы courier_order_has_address иначе поймало бы это IntegrityError'ом,
+    # то есть ошибкой 500 вместо понятного 400. Правило живёт в сервисе, чтобы его
+    # одинаково видели страница оформления, API и любой будущий вход.
+    if delivery_method == Order.Delivery.COURIER and not address.strip():
+        raise OrderError("Для доставки курьером укажите адрес.")
 
     # Блокируем строки товаров до конца транзакции. Порядок по pk защищает от взаимоблокировок.
     products = {

@@ -1,5 +1,6 @@
 from datetime import date
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -7,10 +8,18 @@ from .models import Department, Employee
 
 
 class EmployeeApiLoggingTests(TestCase):
-    """Создание и удаление сотрудника через API должны попадать в лог."""
+    """Создание и удаление сотрудника через API должны попадать в лог.
+
+    После лабы №6 API сотрудников закрыто правами (StrictDjangoModelPermissions),
+    поэтому запросы идут от суперпользователя: права у него есть, и тест по-прежнему
+    проверяет логирование, а не авторизацию.
+    """
 
     def setUp(self):
         self.department = Department.objects.create(name="Тестовый отдел")
+        self.client.force_login(
+            get_user_model().objects.create_superuser("root", "root@example.com", "pass12345")
+        )
 
     def test_create_employee_is_logged(self):
         with self.assertLogs("employees.views", level="INFO") as captured:

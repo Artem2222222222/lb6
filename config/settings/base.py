@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -94,10 +95,26 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Глобальная пагинация API: списки отдаются страницами с count/next/previous/results.
+# API по умолчанию закрыто: «запрещено всё, что явно не разрешено» (AllowAny — дефолт DRF,
+# именно его и убираем). Каталог открывает себя сам через permissions.AllowAny.
 REST_FRAMEWORK = {
+    # Порядок классов важен: первый задаёт заголовок WWW-Authenticate для анонима,
+    # поэтому анонимный запрос получает 401 (нужен токен), а не 403.
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # Сессия оставлена, чтобы browsable API в браузере работал под входом на сайт.
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    # Глобальная пагинация API: списки отдаются страницами с count/next/previous/results.
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 12,
+}
+
+# Сроки жизни токенов: короче access — безопаснее, но чаще обновлять.
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env.int("JWT_ACCESS_MINUTES", default=15)),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=env.int("JWT_REFRESH_DAYS", default=7)),
 }
 
 
