@@ -364,6 +364,46 @@ docker compose exec web coverage report
 медленный PBKDF2 бесполезен, а прогон ускоряется в разы. Настройки `coverage` лежат в
 `pyproject.toml`, миграции и сами тесты в процент не входят.
 
+### API корзины и заказов, JWT и права (лабораторная №6)
+
+| Адрес | Требуемые права |
+|---|---|
+| `POST /api/auth/token/`, `POST /api/auth/token/refresh/` | без аутентификации |
+| `GET /api/cart/`, `POST /api/cart/items/`, `PATCH|DELETE /api/cart/items/<product_id>/` | вход обязателен, корзина только своя |
+| `GET|POST /api/orders/`, `GET /api/orders/<pk>/` | покупатель видит свои заказы, менеджер с `orders.view_order` — все; чужой заказ → 404 |
+| `POST /api/orders/<pk>/cancel/` | только свой заказ и только из статуса «Новый» |
+| `POST /api/orders/<pk>/status/` | только менеджер (`orders.change_order`), недопустимый переход → 400 |
+| `GET /api/employees/…`, `/api/departments/…` | `StrictDjangoModelPermissions`: чтение требует `view_…`, запись — `add_/change_/delete_…` |
+| `/api/catalog/…` | публично (`AllowAny`); отзыв — только вошедшему |
+
+Токен получается одним запросом (`POST /api/auth/token/` с логином и паролем), прикладывается
+как `Authorization: Bearer <access>`, обновляется через `token/refresh/`.
+
+**Что изменилось в поведении API (важно для тех, кто уже им пользуется):**
+
+1. Анонимные запросы теперь получают **401 вместо 403**: `JWTAuthentication` стоит первым в
+   списке аутентификации и отдаёт заголовок `WWW-Authenticate: Bearer`, поэтому клиент понимает,
+   что нужен токен, а не что не хватает прав.
+2. `/api/employees/` перестал быть открытым: стандартные права DRF не проверяли чтение, и список
+   сотрудников отдавался любому. Теперь чтение требует `view_employee`: аноним → 401,
+   покупатель с токеном → 403.
+3. Списки приходят объектом с `count`, `next`, `previous`, `results` — из-за глобальной
+   пагинации, включённой в лабораторной №5.
+4. Заказ курьером без адреса через API отвечает 400 с понятным текстом, а не 500 от ограничения
+   базы: проверка добавлена в сервис `place_order`.
+
+### Покрытие
+
+```bash
+docker compose exec web coverage run manage.py test --settings=config.settings.test
+docker compose exec web coverage report
+```
+
+Текущий результат: **122 теста**, покрытие **94 %** (миграции, тесты и настройки в процент не
+входят). `seed_catalog` намеренно не покрыт — это команда наполнения демо-данными.
+Отдельно покрыта ветка «SMTP недоступен»: письмо не уходит, ошибка попадает в лог, а заказ
+остаётся созданным (`orders/tests/test_notifications.py`).
+
 ## Структура
 
 ```
