@@ -26,6 +26,7 @@ urlpatterns = [
     path("api/catalog/", include("catalog.api")),
     path("accounts/", include("accounts.urls")),
     path("accounts/", include("django.contrib.auth.urls")),
+    path("cart/", include("cart.urls")),
     # Витрина — главная страница сайта, поэтому она стоит последней.
     path("", include("catalog.urls")),
 ]
