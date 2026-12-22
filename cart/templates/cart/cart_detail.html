@@ -28,7 +28,7 @@
   </tbody>
 </table>
 <p class="fs-4">Итого: <strong>{{ total|floatformat:"2g" }} ₽</strong></p>
-<button class="btn btn-success" disabled>Оформить заказ</button>
+<a href="{% url 'orders:checkout' %}" class="btn btn-success">Оформить заказ</a>
 {% else %}
 <p>Корзина пуста. <a href="{% url 'catalog:product_list' %}">Перейти в каталог</a></p>
 {% endif %}
